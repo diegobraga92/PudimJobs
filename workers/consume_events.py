@@ -16,10 +16,15 @@ MATCHING_QUEUE = Queue(
 def _handle(body, message):
     job_id = body.get("job_id")
     if job_id:
-        # One event, multiple consumers: alert matching + data quality.
+        # One event, multiple consumers: alert matching + data quality + JD
+        # parsing. Parsing here (and not only on demand) is what fills
+        # ``job.parsed_jd``: without it every scraped job had no skills and no
+        # years-of-experience, so a rule using ``min_years_experience`` silently
+        # matched everything.
         celery_app.send_task("workers.tasks.match.match_job", args=[job_id])
         celery_app.send_task("workers.tasks.quality.assess_quality", args=[job_id])
-        print(f"enqueued match+quality for job {job_id}", flush=True)
+        celery_app.send_task("workers.tasks.jd_parse.parse_jd_task", args=[job_id])
+        print(f"enqueued match+quality+jd_parse for job {job_id}", flush=True)
     else:
         print("skipped event without job_id", flush=True)
     message.ack()

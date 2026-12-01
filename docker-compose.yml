@@ -1,6 +1,17 @@
+# Cap the container logs: the worker runs at DEBUG and an unbounded json-file
+# log fills the disk over a few weeks. `docker compose logs` keeps working
+# inside this window.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   postgres:
     image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *default-logging
     environment:
       POSTGRES_DB: pudimjobs
       POSTGRES_USER: pudimjobs
@@ -17,6 +28,8 @@ services:
 
   rabbitmq:
     image: rabbitmq:3-management-alpine
+    restart: unless-stopped
+    logging: *default-logging
     # AMQP (5672) stays internal to the Docker network; only the management
     # console is exposed on a configurable host port.
     ports:
@@ -38,6 +51,8 @@ services:
 
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
+    logging: *default-logging
     # Internal only — no host port.
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -49,6 +64,8 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    logging: *default-logging
     # Exposed on an optional host port so native mobile clients (Android
     # emulator/device) can reach the API directly. The Angular frontend still
     # proxies /api over the Docker network; this binding is for the React
@@ -125,6 +142,7 @@ services:
       redis:
         condition: service_healthy
     restart: unless-stopped
+    logging: *default-logging
     # `inspect ping` fails when the worker has no live broker consumer (the
     # failure mode behind a stalled queue). Disable the side-effectful metrics
     # server and exporter for this short-lived CLI process.
@@ -156,6 +174,7 @@ services:
       LOG_LEVEL: DEBUG
     command: celery -A workers.celery_app beat --loglevel=info
     restart: unless-stopped
+    logging: *default-logging
     depends_on:
       postgres:
         condition: service_healthy
@@ -184,6 +203,8 @@ services:
       PYTHONPATH: /app/backend:/app/workers:/app
       LOG_LEVEL: DEBUG
     command: python -m workers.consume_events
+    restart: unless-stopped
+    logging: *default-logging
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -191,13 +212,19 @@ services:
         condition: service_healthy
 
   mailpit:
-    image: axllent/mailpit:latest
+    # Pinned by digest: `latest` silently upgraded a container under a running
+    # system, with nothing in the repo recording the change. Bump deliberately.
+    image: axllent/mailpit@sha256:d5ecbb067db3705fa953d79e1b7f81ef84038df67aba6c52825d8c02a1ea748a
+    restart: unless-stopped
+    logging: *default-logging
     # SMTP (1025) stays internal; only the web UI is exposed.
     ports:
       - "${PJ_MAILPIT_PORT:-9025}:8025"
 
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus@sha256:508729e0e2d18e11fd742a5a5ca70e557b940a93948c3c95fd0123a6fd538b69
+    restart: unless-stopped
+    logging: *default-logging
     ports:
       - "${PJ_PROMETHEUS_PORT:-9409}:9090"
     volumes:
@@ -206,7 +233,9 @@ services:
       - --config.file=/etc/prometheus/prometheus.yml
 
   grafana:
-    image: grafana/grafana-oss:latest
+    image: grafana/grafana-oss@sha256:5dad0df181cb644a14e13617b913b261a54f7d4fd4510721dba420929f35bea2
+    restart: unless-stopped
+    logging: *default-logging
     ports:
       - "${PJ_GRAFANA_PORT:-9300}:3000"
     environment:
@@ -220,7 +249,9 @@ services:
       - prometheus
 
   jaeger:
-    image: jaegertracing/all-in-one:latest
+    image: jaegertracing/all-in-one@sha256:ab6f1a1f0fb49ea08bcd19f6b84f6081d0d44b364b6de148e1798eb5816bacac
+    restart: unless-stopped
+    logging: *default-logging
     # OTLP ingest (4318) stays internal; only the tracing UI is exposed.
     ports:
       - "${PJ_JAEGER_UI_PORT:-9668}:16686"
@@ -229,6 +260,8 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+    restart: unless-stopped
+    logging: *default-logging
     ports:
       - "${PJ_FRONTEND_PORT:-9400}:4200"
     volumes:
@@ -237,6 +270,40 @@ services:
     depends_on:
       - backend
 
+  # Nightly logical backup. It reuses the pinned postgres image so `pg_dump`
+  # always matches the server version, and prunes dumps older than two weeks.
+  # Restore with:
+  #   docker compose exec -T postgres pg_restore -U pudimjobs -d pudimjobs --clean \
+  #     < backups/pudimjobs-YYYYMMDD-HHMM.dump
+  # (copy it out of the volume first: `docker compose cp postgres-backup:/backups/<file> .`)
+  postgres-backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      PGPASSWORD: pudimjobs_dev
+    volumes:
+      - postgres_backups:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        while true; do
+          stamp=$$(date +%Y%m%d-%H%M)
+          if pg_dump -h postgres -U pudimjobs -d pudimjobs -Fc \
+              -f "/backups/pudimjobs-$$stamp.dump"; then
+            find /backups -name 'pudimjobs-*.dump' -mtime +14 -delete
+            echo "backup ok: pudimjobs-$$stamp.dump"
+          else
+            echo "backup FAILED at $$stamp" >&2
+          fi
+          sleep 86400
+        done
+
 volumes:
   postgres_data:
   rabbitmq_data:
+  postgres_backups:

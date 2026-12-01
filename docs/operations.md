@@ -419,6 +419,32 @@ rising.
 
 Verify: average completeness back to baseline, duplicate count stable.
 
+### Backups (`pg_dump`) and log retention
+
+The compose stack ships both, so a single-disk box is not the only copy of the
+data and a noisy worker cannot fill the disk:
+
+* `postgres-backup` runs `pg_dump -Fc` into the `postgres_backups` volume on
+  start and then every 24 h, and prunes dumps older than 14 days. It reuses the
+  pinned `postgres:16-alpine` image, so the dump format always matches the
+  server. Check it with `docker compose logs postgres-backup` (a healthy run
+  prints `backup ok: pudimjobs-YYYYMMDD-HHMM.dump`) and
+  `docker compose exec postgres-backup ls -lh /backups`.
+* Every service caps its `json-file` logs at 10 MB × 5 files
+  (`x-logging` in `docker-compose.yml`); `docker compose logs` still works inside
+  that window.
+
+Restore (copy the dump out of the volume first — the volume is not on the host
+filesystem):
+
+```sh
+docker compose cp postgres-backup:/backups/pudimjobs-YYYYMMDD-HHMM.dump .
+docker compose exec -T postgres pg_restore -U pudimjobs -d pudimjobs --clean < pudimjobs-YYYYMMDD-HHMM.dump
+```
+
+Verify: `backup ok` in the logs, a dump inside the retention window, and (after a
+restore into a scratch database) `select count(*) from jobs;` matching the source.
+
 ### Database failover / unavailability
 
 *Symptoms:* `GET /health` returns `degraded` (db `disconnected`); 500s on
