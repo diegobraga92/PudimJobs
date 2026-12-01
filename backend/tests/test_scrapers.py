@@ -4292,6 +4292,43 @@ def test_serpapi_remote_only_filters_results():
     ]
 
 
+def test_serpapi_remote_only_accepts_portuguese_markers():
+    """A pt-BR sweep's hits say "Teletrabalho"/"Home office", not "Remote"."""
+    provider = SerpApiProvider(
+        {"query": "rust", "parse_mode": "results", "remote_only": True}, "K"
+    )
+    payload = {
+        "jobs_results": [
+            {
+                "title": "Pessoa Desenvolvedora Rust",
+                "location": "Teletrabalho",
+                "apply_options": [{"link": "https://a.example/1"}],
+            },
+            {
+                "title": "Engenheira de Software",
+                "location": "Brasil",
+                "extensions": ["Home office"],
+                "apply_options": [{"link": "https://a.example/2"}],
+            },
+            {
+                "title": "Rust Developer",
+                "location": "Worldwide",
+                "apply_options": [{"link": "https://a.example/3"}],
+            },
+            {
+                "title": "Analista Rust",
+                "location": "Sao Jose dos Campos, SP",
+                "apply_options": [{"link": "https://a.example/4"}],
+            },
+        ]
+    }
+    assert [job.title for job in provider.parse(_json_page(payload))] == [
+        "Pessoa Desenvolvedora Rust",
+        "Engenheira de Software",
+        "Rust Developer",
+    ]
+
+
 def test_serpapi_via_filter_matches_board_attribution():
     provider = SerpApiProvider(
         {"query": "glassdoor", "parse_mode": "results", "via_filter": "glassdoor"}, "K"

@@ -22,6 +22,7 @@ interface AlertFormState {
   keywordsText: string;
   companiesText: string;
   tagsText: string;
+  locationsText: string;
   minYears: string;
   channelsText: string;
   remote_only: boolean;
@@ -33,6 +34,7 @@ const EMPTY_FORM: AlertFormState = {
   keywordsText: '',
   companiesText: '',
   tagsText: '',
+  locationsText: '',
   minYears: '',
   channelsText: 'in_app',
   remote_only: false,
@@ -69,6 +71,7 @@ export function AlertsScreen() {
       keywordsText: rule.keywords.join(', '),
       companiesText: rule.companies.join(', '),
       tagsText: rule.tags.join(', '),
+      locationsText: rule.locations.join(', '),
       minYears: rule.min_years_experience !== null ? String(rule.min_years_experience) : '',
       channelsText: rule.channels.join(', '),
       remote_only: rule.remote_only,
@@ -91,6 +94,7 @@ export function AlertsScreen() {
       keywords: parseList(form.keywordsText),
       companies: parseList(form.companiesText),
       tags: parseList(form.tagsText),
+      locations: parseList(form.locationsText),
       remote_only: form.remote_only,
       min_years_experience: form.minYears ? Number(form.minYears) : null,
       channels: parseList(form.channelsText),
@@ -210,6 +214,14 @@ export function AlertsScreen() {
             </FormField>
           </View>
 
+          <FormField label={i18n.t('alerts.locations')}>
+            <Input
+              value={form.locationsText}
+              onChangeText={(value) => update('locationsText', value)}
+              placeholder="sao paulo, sao jose dos campos, remote"
+            />
+          </FormField>
+
           <FormField label={i18n.t('alerts.channels')}>
             <Input
               value={form.channelsText}
@@ -290,6 +302,14 @@ export function AlertsScreen() {
             <View style={styles.tagsRow}>
               {rule.keywords.map((keyword) => (
                 <Tag key={keyword}>{keyword}</Tag>
+              ))}
+            </View>
+          ) : null}
+
+          {rule.locations.length > 0 ? (
+            <View style={styles.tagsRow}>
+              {rule.locations.map((location) => (
+                <Tag key={location}>{location}</Tag>
               ))}
             </View>
           ) : null}

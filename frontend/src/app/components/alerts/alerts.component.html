@@ -70,6 +70,16 @@
       </div>
   
       <div class="form-field">
+        <label for="alert-locations">{{ i18n.t('alerts.locations') }}</label>
+        <input
+          id="alert-locations"
+          class="input"
+          formControlName="locationsText"
+          placeholder="sao paulo, sao jose dos campos, remote"
+        />
+      </div>
+
+      <div class="form-field">
         <label for="alert-channels">{{ i18n.t('alerts.channels') }}</label>
         <input
           id="alert-channels"
@@ -126,6 +136,7 @@
           <th>{{ i18n.t('common.name') }}</th>
           <th>{{ i18n.t('alerts.tableKeywords') }}</th>
           <th>{{ i18n.t('alerts.tableCompanies') }}</th>
+          <th>{{ i18n.t('alerts.tableLocations') }}</th>
           <th>{{ i18n.t('alerts.tableRemote') }}</th>
           <th>{{ i18n.t('alerts.tableMinYears') }}</th>
           <th>{{ i18n.t('alerts.tableChannels') }}</th>
@@ -145,6 +156,13 @@
               </div>
             </td>
             <td>{{ rule.companies.join(', ') }}</td>
+            <td>
+              <div class="tags-cell">
+                @for (loc of rule.locations; track loc) {
+                  <span class="tag">{{ loc }}</span>
+                }
+              </div>
+            </td>
             <td>{{ rule.remote_only ? 'Yes' : '—' }}</td>
             <td>{{ rule.min_years_experience ?? '—' }}</td>
             <td>{{ rule.channels.join(', ') }}</td>

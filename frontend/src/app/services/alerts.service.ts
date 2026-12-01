@@ -8,6 +8,8 @@ export interface AlertRule {
   keywords: string[];
   companies: string[];
   tags: string[];
+  /** Location terms matched against the posting's detected location. */
+  locations: string[];
   remote_only: boolean;
   min_years_experience: number | null;
   channels: string[];

@@ -22,6 +22,7 @@ from scrapers.ats_boards import AtsBoard, resolve_ats_board
 from scrapers.base import AbstractScraper
 from scrapers.types import FetchAuth, RawJob, ScrapedPage
 from scrapers.utils import (
+    REMOTE_MARKER_RE,
     as_flag,
     as_optional_str,
     as_tag_list,
@@ -91,12 +92,6 @@ def _matches_any(patterns: list[re.Pattern[str]], text: str) -> bool:
 #: Remote markers found in a Google Jobs result's title/location/extensions.
 #: ``detected_extensions.work_from_home`` is the authoritative flag; these cover
 #: results where Google omitted it.
-_REMOTE_MARKER_RE = re.compile(
-    r"\b(?:remote|remoto|remota|home[\s-]?office|work\s+from\s+home|anywhere)\b",
-    re.IGNORECASE,
-)
-
-
 def _strip_html(html: str | None) -> str:
     if not html:
         return ""
@@ -2079,7 +2074,7 @@ class SerpApiProvider(SearchApiProvider):
         markers = [item.get("title"), item.get("location")]
         markers.extend(as_tag_list(item.get("extensions")))
         return any(
-            _REMOTE_MARKER_RE.search(str(value)) for value in markers if value
+            REMOTE_MARKER_RE.search(str(value)) for value in markers if value
         )
 
     def result_links(self, page: ScrapedPage) -> list[str]:

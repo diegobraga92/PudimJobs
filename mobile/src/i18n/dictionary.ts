@@ -777,6 +777,8 @@ export const DICTIONARY: Record<string, TranslationEntry> = {
   'alerts.keywords': { en: 'Keywords (comma separated)', 'pt-BR': 'Palavras-chave (separadas por vírgula)' },
   'alerts.companies': { en: 'Companies (comma separated)', 'pt-BR': 'Empresas (separadas por vírgula)' },
   'alerts.tags': { en: 'Tags (comma separated)', 'pt-BR': 'Tags (separadas por vírgula)' },
+  'alerts.locations': { en: 'Locations (comma separated)', 'pt-BR': 'Localidades (separadas por vírgula)' },
+  'alerts.tableLocations': { en: 'Locations', 'pt-BR': 'Localidades' },
   'alerts.minYears': { en: 'Min years of experience', 'pt-BR': 'Anos mínimos de experiência' },
   'alerts.channels': { en: 'Channels (comma separated: in_app, email)', 'pt-BR': 'Canais (separados por vírgula: in_app, email)' },
   'alerts.remoteOnly': { en: 'Remote-only', 'pt-BR': 'Somente remoto' },

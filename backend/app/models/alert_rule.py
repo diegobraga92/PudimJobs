@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Uuid, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Uuid, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -21,6 +21,12 @@ class AlertRule(Base):
     keywords: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
     companies: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
     tags: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    # Free-text location terms ("sao paulo", "remote", "sao jose dos campos")
+    # matched against ``jobs.location`` with the feed's accent-insensitive
+    # gate; a posting with no location passes (fail-open, see matcher).
+    locations: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
     remote_only: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     min_years_experience: Mapped[int | None] = mapped_column(Integer, nullable=True)
     channels: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)

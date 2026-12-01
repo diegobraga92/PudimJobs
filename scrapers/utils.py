@@ -22,6 +22,28 @@ from scrapers.types import FetchAuth, RawJob, ScrapedPage
 
 USER_AGENTS = [ua.strip() for ua in settings.user_agents.split(",") if ua.strip()]
 
+# Text that makes a posting remote, in both languages the boards use. Kept here
+# so the scraper-side filters and the alert-rule matcher cannot drift apart:
+# a source accepted as remote must be able to trigger a remote-only alert.
+# "Hybrid" is deliberately absent — it is a distinct workplace type handled by
+# the location gates, not a remote variant.
+REMOTE_MARKERS = (
+    "remote",
+    "remoto",
+    "remota",
+    "home office",
+    "home-office",
+    "work from home",
+    "teletrabalho",
+    "anywhere",
+    "worldwide",
+)
+REMOTE_MARKER_RE = re.compile(
+    r"\b(?:" + "|".join(re.escape(marker) for marker in REMOTE_MARKERS) + r")\b",
+    re.IGNORECASE,
+)
+
+
 _ROBOTS_CACHE_TTL_SECONDS = 3600
 # A failed fetch (timeout, 5xx, DNS blip) must be retried soon: caching it for
 # an hour turns one network hiccup into four blocked sweeps.

@@ -38,6 +38,7 @@ export class AlertsComponent implements OnInit {
       keywordsText: [''],
       companiesText: [''],
       tagsText: [''],
+      locationsText: [''],
       remote_only: [false],
       min_years_experience: [''],
       active: [true],
@@ -77,6 +78,7 @@ export class AlertsComponent implements OnInit {
       keywordsText: rule.keywords.join(', '),
       companiesText: rule.companies.join(', '),
       tagsText: rule.tags.join(', '),
+      locationsText: rule.locations.join(', '),
       remote_only: rule.remote_only,
       min_years_experience: String(rule.min_years_experience ?? ''),
       active: rule.active,
@@ -100,6 +102,7 @@ export class AlertsComponent implements OnInit {
       keywords: this.parseList(value.keywordsText ?? ''),
       companies: this.parseList(value.companiesText ?? ''),
       tags: this.parseList(value.tagsText ?? ''),
+      locations: this.parseList(value.locationsText ?? ''),
       remote_only: value.remote_only ?? false,
       min_years_experience: value.min_years_experience
         ? Number(value.min_years_experience)

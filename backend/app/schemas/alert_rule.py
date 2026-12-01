@@ -9,6 +9,9 @@ class AlertRuleBase(BaseModel):
     keywords: list[str] = Field(default_factory=list)
     companies: list[str] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
+    # Location terms matched against the posting's detected location
+    # ("sao paulo", "sao jose dos campos", "remote"). Accent/case-insensitive.
+    locations: list[str] = Field(default_factory=list)
     remote_only: bool = False
     min_years_experience: int | None = Field(default=None, ge=0, le=50)
     channels: list[str] = Field(default_factory=lambda: ["in_app"])
@@ -23,6 +26,7 @@ class AlertRuleUpdate(BaseModel):
     keywords: list[str] | None = None
     companies: list[str] | None = None
     tags: list[str] | None = None
+    locations: list[str] | None = None
     remote_only: bool | None = None
     min_years_experience: int | None = Field(default=None, ge=0, le=50)
     channels: list[str] | None = None

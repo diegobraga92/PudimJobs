@@ -82,6 +82,22 @@ silently changes what the gate keeps. The mirror image: a board that writes
 stored (`SELECT location, count(*) FROM jobs WHERE source_id = … GROUP BY 1`)
 rather than from what another source happens to use.
 
+An **alert rule's** `locations` inherits all of the above, so a *located* rule is
+only ever as reliable as the boards behind it. Measured on the stored corpus
+(2,324 jobs): 87% of the non-empty values are generic labels (`Brazil`, `Brasil`,
+`Anywhere`, `Remote`, `Worldwide`, `LATAM`, `On-site`, `Hybrid`), 8% are empty
+and only 5% name a city. Two rules gated at `sao paulo`/`sao jose dos campos`
+plus two gated at the English remote markers matched 695 of the 779
+keyword-matching jobs and **dropped 84** of them — the `Brazil`/`Latin America`
+rows nothing else would have lost. That is structural, not bad luck: adding
+`locations` to a rule can only narrow it (measured `extra = 0`), because the term
+list has to be a subset of the labels the boards happen to print. Hence the house
+rule for alerts: **a keyword-only catch-all per stack is the net, a location term
+list is a view on top of it**. Country/region labels (`brazil`, `brasil`, `latam`,
+`latin america`, `worldwide`, `global`, `americas`) widen a remote net cheaply —
+`brazil` does *not* match `Brasil`, so both spellings are listed — but never
+assume a located rule only removes noise.
+
 `config["locations"]` gates ingestion on that value (see below): a matching term
 keeps the job, a non-matching detected location drops it, and a job with **no**
 detected location is always kept. The jobs API filters on the same field with
